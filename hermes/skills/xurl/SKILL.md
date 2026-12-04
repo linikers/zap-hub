@@ -189,9 +189,10 @@ xurl search "#buildinpublic lang:en" -n 15
 
 #### Reading a post with zero API credit
 
-With the credit balance empty, reads fail too (`"type":"https://api.x.com/2/problems/credits-depleted"`, HTTP 402). Two paths cost nothing:
+With the credit balance empty, reads fail too (`"type":"https://api.x.com/2/problems/credits-depleted"`, HTTP 402) — don't retry `xurl read`. What works without credit:
 
-- `web_extract` on the post URL (`https://x.com/<user>/status/<id>`) — the server-rendered page returns the post body, the first replies of the thread and the engagement counts. Enough to read and judge a post, and it surfaces labels like "Paid partnership".
+- `web_extract` on `https://x.com/i/web/status/<id>` returns the clean structured post (full text + `public_metrics` + `created_at`). Use it when the canonical `https://x.com/<user>/status/<id>` URL comes back truncated or drops the middle of the thread.
+- `web_extract` on the author's **first reply URL** when the post says "link in the first comment": the reply usually carries the resource URL that the main post omits.
 - The logged-in preview pane (see the `CreditsDepleted` row in Troubleshooting).
 
 Resolve `t.co` short links before fetching, to learn the real destination and any referral/affiliate parameter:
