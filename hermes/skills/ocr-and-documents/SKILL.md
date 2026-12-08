@@ -201,6 +201,27 @@ file inspects only the top-left quadrant — the corner you meant to check is ou
 answer "there is nothing there" is about the wrong area. Open with PIL, read `.size`, and build the
 crop from the real dimensions.
 
+### Screenshot of a data table (low-res, compressed)
+
+A screenshot fails like a photo: one vision pass fuses neighbouring columns and silently drops rows.
+When the answer is "which cell holds this value", do not stop at the overview.
+
+1. **Measure the file first.** `PIL.Image.open(path).size`; build crops from the real dimensions.
+2. **Detect text rows by pixel profile.** `gray = np.array(img.convert("L")); dark = (gray < 120).sum(axis=1)`;
+   group consecutive rows with `dark > 3` into bands. Each band is a header/data row; crop it
+   with 2–3 px margin and upscale 4× (`Image.LANCZOS`) before OCR.
+3. **OCR with coordinates.** `tesseract up.png stdout --psm 6 -l por tsv`; group TSV tokens by
+   `block_num/par_num/line_num`, divide `left` by the upscale factor, and print `word@x`. Map each
+   token's x against the header word's x. This is what separates `nota3=100` from `media3=10` in
+   the same row; without x, both read as "10" or get swapped.
+4. **Re-read the disputed cell alone.** Crop the single cell (header x ± width, row band) at 8×
+   and ask for that cell only. A second method beats a second opinion.
+5. **Prove it with downstream arithmetic.** The suspected value must explain a total computed from
+   the other cells (`(90+93+10)/3 = 64` proves the `10` is real; if the arithmetic does not close,
+   the OCR is wrong). Never report a table value that no independent check supports.
+6. **IDs are not grades.** A number that sits next to a name can be `id_materia`/`id_turma`; assign
+   every token to a column by x before interpreting it.
+
 ### Remover marca d'água de canto (antes de a foto virar avatar/catálogo)
 
 1. **Ache a faixa real da marca, não a mais clara.** Um heuristic de luminância pega só as linhas mais
